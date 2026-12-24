@@ -23,5 +23,5 @@ export function composer(onsend, onkey) {
   return { el: h('div', { class: 'comp' }, input, btn), submit, use(text) { input.value = text; grow(); if (matchMedia('(pointer:fine)').matches) input.focus(); } };
 }
 export const hintSwitch = (settings, onchange) => {
-  const b = h('button', { class: 'switch', role: 'switch', type: 'button', 'aria-checked': String(!!settings.hints), onclick: () => { settings.hints = !settings.hints; b.setAttribute('aria-checked', String(settings.hints)); onchange(); } }, 'Gợi ý câu trả lời'); return b;
+  const b = h('button', { class: 'switch', role: 'switch', type: 'button', 'aria-checked': String(!!settings.hints), onclick: () => { settings.hints = !settings.hints; b.setAttribute('aria-checked', String(settings.hints)); onchange(); } }, 'Gợi ý câu trả lời'); b.sync = () => { b.setAttribute('aria-checked', String(!!settings.hints)); onchange(); }; return b;
 };

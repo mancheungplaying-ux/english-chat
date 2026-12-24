@@ -11,7 +11,7 @@ export function reactView(app, { settings, saveSettings, notebook, progress, bac
   let s;
   const meaning = m => sheet(s.who + ' nhắn', line(notebook, m[0], m[1]), ...slang(m[0], notebook));
   function open(last) {
-    s = nextOf(scenes, progress.data.scenes, settings.topics, last); status.textContent = topics[s.topic];
+    s = nextOf(scenes, progress.data.scenes, settings.topics, last, Math.random, progress.data.level); status.textContent = topics[s.topic];
     log.replaceChildren(h('section', { class: 'box scene' }, h('p', {}, s.context), h('p', { class: 'note' }, 'Người nhắn: ' + s.who)), ...s.say.map(m => bubble(false, m[0], () => meaning(m))));
     ask(); log.scrollTop = 0;
   }
@@ -23,7 +23,7 @@ export function reactView(app, { settings, saveSettings, notebook, progress, bac
   function answer(text) {
     const hit = s.sug.some(g => same(g[0], text)), mine = bubble(true, text, () => sheet('Tin của bạn', h('p', { lang: 'en' }, text), ...slang(text, notebook)));
     progress.done('scenes', s.id); onDone?.();
-    log.append(mine, h('section', { class: 'box after' }, h('h2', {}, hit ? 'Cùng ý đó, ba sắc thái' : 'Ba cách đáp để bạn so'), !hit && h('p', { class: 'note' }, 'Khác câu mẫu không có nghĩa là sai.'), ...s.sug.map((g, i) => line(notebook, g[0], g[1], TONES[i])), h('p', { class: 'tip' }, s.note)));
+    log.append(mine, h('section', { class: 'box after' }, h('h2', {}, hit ? 'Cùng ý đó, ba sắc thái' : 'Ba cách đáp để bạn so'), !hit && h('p', { class: 'note' }, 'Khác câu mẫu không có nghĩa là sai.'), ...s.sug.map((g, i) => line({ add: (en, vi) => notebook.add(en, vi, s.context) }, g[0], g[1], TONES[i])), h('p', { class: 'tip' }, s.note)));
     foot.onsubmit = e => { e.preventDefault(); open(s.id); };
     foot.replaceChildren(h('div', { class: 'acts' }, h('button', { class: 'btn alt', type: 'button', onclick: () => { log.replaceChildren(...[...log.children].slice(0, 1 + s.say.length)); ask(); } }, 'Thử lại'), h('button', { class: 'btn', type: 'submit' }, 'Bối cảnh khác')));
     mine.scrollIntoView({ block: 'start' });

@@ -56,3 +56,31 @@ export function findPhrases(text, phrases) {
 }
 export const typingMs = (text, rnd = Math.random) => Math.round(Math.min(5000, Math.max(900, 500 + text.length * 55)) * (0.85 + rnd() * 0.3));
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// ---- Ôn câu, chuỗi ngày, độ khó ----
+export const startOfDay = (t, plus = 0) => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + plus); return d.getTime(); };
+// Câu cũ chưa có lịch thì coi như đến hạn ngay.
+export const isDue = (n, now = Date.now()) => !(n.due > now);
+// grade: 0 quên, 1 khó, 2 nhớ, 3 dễ. Trả về phần lịch mới của câu.
+export function schedule(n, grade, now = Date.now()) {
+  const gap = n.gap || 0; let ease = n.ease || 2.3;
+  if (grade === 0) return { gap: 0, ease: Math.max(1.4, ease - 0.2), due: now };
+  ease = Math.min(3, Math.max(1.4, ease + [0, -0.1, 0, 0.1][grade]));
+  const next = Math.min(180, Math.round([0, Math.max(1, gap * 1.2), gap ? Math.max(gap + 1, gap * ease) : 2, gap ? gap * ease * 1.3 + 1 : 4][grade]));
+  return { gap: next, ease, due: startOfDay(now, next) };
+}
+export const GOALS = { 10: { review: 5, turns: 6, scenes: 2 }, 15: { review: 8, turns: 10, scenes: 2 }, 20: { review: 12, turns: 14, scenes: 3 } };
+const units = d => d ? (d.review || 0) + (d.turns || 0) + (d.scenes || 0) : 0;
+// Một ngày được tính khi có ít nhất 3 việc nhỏ. Hôm nay chưa học thì chuỗi tới hôm qua vẫn còn.
+export const studied = d => units(d) >= 3;
+export function streak(days, now = Date.now()) {
+  let n = 0, i = studied(days[dayKey(new Date(now))]) ? 0 : -1;
+  while (studied(days[dayKey(new Date(startOfDay(now, i)))])) { n++; i--; }
+  return n;
+}
+// Mức 1–3, nhích từng chút: tự viết khi tắt gợi ý thì lên, dùng nguyên câu mẫu hoặc viết tiếng Việt thì xuống.
+export function nudgeLevel(level, { text, sug = [], hints }) {
+  const copied = sug.some(g => same(g[0], text)), n = words(text).length;
+  const by = isVietnamese(text) ? -0.06 : hints ? (copied ? -0.02 : n >= 4 ? 0.02 : 0) : copied || n >= 4 ? 0.06 : n <= 1 ? -0.03 : 0.01;
+  return Math.min(3, Math.max(1, level + by));
+}
