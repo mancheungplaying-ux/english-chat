@@ -4,7 +4,9 @@ import { beats, topics } from '../content/beats.js';
 import { phrases, audience } from '../content/phrases.js';
 import { same, intent, isVietnamese, askedMeaning, asksBack, findPhrases, typingMs, dayKey, similarity } from '../js/logic.js';
 import { personas, topicsFor } from '../content/personas.js';
-import { createEngine } from '../js/chat.js';
+import { voices } from '../content/voices.js';
+import { createEngine as make } from '../js/chat.js';
+const createEngine = (o, who = 'aqua') => make({ voice: voices[who], ...o });
 
 test('hiểu dạng rút gọn và viết tắt', () => {
   assert.ok(same("I'm gonna be late", 'I am going to be late.'));
@@ -15,7 +17,7 @@ test('hiểu dạng rút gọn và viết tắt', () => {
 });
 test('nhận ý định', () => {
   for (const [s, i] of [["nah I'm good", 'no'], ['yeah totally', 'yes'], ["i'm so tired", 'tired'], ['not good', 'bad'], ['gotta go, ttyl', 'bye'],
-    ['omw!!', 'sorry'], ['hahaha', 'laugh'], ['where is it?', 'ask'], ["idk maybe", 'no'], ['purple window', 'any'], ["I'm not busy", 'no']]) assert.equal(intent(s), i, s);
+    ['omw!!', 'sorry'], ['hahaha', 'laugh'], ['where is it?', 'ask'], ["idk maybe", 'maybe'], ["I don't know", 'maybe'], ["I don't have pets", 'no'], ['purple window', 'any'], ["I'm not busy", 'no']]) assert.equal(intent(s), i, s);
 });
 test('tiếng Việt, hỏi nghĩa, hỏi ngược', () => {
   assert.ok(isVietnamese('mình mệt quá')); assert.ok(!isVietnamese('I love café'));
@@ -23,34 +25,69 @@ test('tiếng Việt, hỏi nghĩa, hỏi ngược', () => {
   assert.ok(asksBack('good, wbu?')); assert.ok(!asksBack('I like you'));
   assert.deepEqual(findPhrases('Ok, omw! no worries', phrases).map(p => p[0]), ['omw', 'no worries']);
 });
+const pair = (l, where) => assert.ok(l.length === 2 && l[0]?.trim() && l[1]?.trim(), where + ' ' + JSON.stringify(l));
 test('nội dung đủ phần', () => {
-  assert.equal(new Set(beats.map(b => b.id)).size, beats.length);
+  assert.ok(beats.length >= 100); assert.equal(new Set(beats.map(b => b.id)).size, beats.length);
+  const asked = new Set(), ids = new Set([...beats.map(b => b.id), ...Object.keys(topics)]);
   for (const b of beats) {
-    assert.ok(topics[b.topic]); assert.ok(b.hook.any); assert.ok(b.next.every(n => topics[n] && n !== b.topic), b.id);
+    const who = personas.find(p => p.topics.includes(b.topic)); assert.ok(who && [1, 2, 3].includes(b.level), b.id);
+    assert.ok(b.turns.length >= 3, b.id);
+    for (const [k, v] of Object.entries(b.hook)) { assert.ok(ids.has(k), b.id + ' ~ ' + k); v.forEach(l => pair(l, b.id)); }
     for (const t of b.turns) {
-      assert.equal(t.sug.length, 3, b.id); assert.ok(t.on.any, b.id);
-      for (const l of [...t.say, ...Object.values(t.on).flat(), ...(t.me || [])]) assert.ok(l.length === 2 && l[0] && l[1], b.id + l);
-      for (const g of t.sug) assert.ok(g.length === 3 && g.every(Boolean), b.id);
+      const q = t.say.map(l => l[0]).join(' ').toLowerCase(); assert.ok(!asked.has(q), 'trùng: ' + q); asked.add(q);
+      assert.equal(t.sug.length, 3, b.id + ' ' + q); assert.ok(t.on.any, b.id + ' ' + q);
+      for (const l of [...t.say, ...Object.values(t.on).flat(), ...(t.me || [])]) pair(l, b.id);
+      for (const g of t.sug) { pair(g.slice(0, 2), b.id); assert.ok(t.on[g[2]] || voices[who.id].ack[g[2]], `${b.id}: #${g[2]} chưa có câu đáp`); }
+      for (const k of Object.keys(t.on)) assert.ok(k === 'any' || k in voices.aqua.ack || t.sug.some(g => g[2] === k), `${b.id}: @${k} không ai dùng`);
     }
   }
-  assert.deepEqual(Object.keys(topics).filter(k => !beats.some(b => b.topic === k)), []);
-  for (const p of phrases) assert.ok(audience[p[3]] && p[2]);
+  assert.deepEqual(Object.keys(topics).filter(k => beats.filter(b => b.topic === k).length < 10), []);
+  assert.ok(phrases.length >= 145); assert.equal(new Set(phrases.map(p => p[0])).size, phrases.length);
+  for (const p of phrases) assert.ok(audience[p[3]] && p[2], p[0]);
 });
-test('500 lượt: không kết thúc, không lặp đoạn quá sớm', () => {
-  const e = createEngine({ beats, phrases }); let [s] = e.start(); const seq = [s.beat];
+test('chọn câu mẫu nào thì bot đáp đúng câu đã soạn cho câu đó', () => {
+  for (const b of beats) { const who = personas.find(p => p.topics.includes(b.topic)), e = createEngine({ beats, phrases }, who.id);
+    b.turns.forEach((t, turn) => t.sug.forEach(g => {
+      const { state, say } = e.reply({ beat: b.id, turn, recent: [b.id] }, [g[0]], { topics: who.topics });
+      const want = t.on[g[2]] ? [t.on[g[2]]] : voices[who.id].ack[g[2]];
+      assert.ok(!state.bye && want.some(w => JSON.stringify(say.slice(0, w.length)) === JSON.stringify(w)), `${b.id}: "${g[0]}" -> ${say[0][0]}`);
+    })); }
+});
+test('tự viết câu đóng vai thì được đáp như bài làm, nói mệt hoặc chào thì vẫn hiểu', () => {
+  const e = createEngine({ beats, phrases }, 'achiles'), s = { beat: 'own-mistake', turn: 1, recent: ['own-mistake'] };
+  assert.equal(e.reply(s, ['Sorry about the wrong file, here is the new one']).say[0][0], 'Fast, short, no drama.');
+  assert.equal(e.reply(s, ["I'm so tired today"]).say[0][0], 'Let me guess. Meetings.');
+  assert.ok(e.reply(s, ['sorry I gotta go now, bye']).state.bye);
+  assert.ok(!isVietnamese('Minh will cover for me') && isVietnamese('minh met qua'));
+});
+test('không dùng cùng một câu chuyển hai lần liền', () => {
+  const e = createEngine({ beats, phrases }, 'milo'), topics = personas[2].topics; let [s] = e.start(topics), prev;
+  for (let i = 0; i < 300; i++) { const r = e.reply(s, ['purple'], { topics }); if (r.state.beat !== s.beat) { assert.notEqual(r.state.bridge, prev); prev = r.state.bridge; } s = r.state; }
+});
+test('14 đoạn cũ còn đủ lượt để cuộc chat đang dở chạy tiếp', () => {
+  for (const id of ['day-check', 'late-work', 'meeting', 'coffee', 'hotel', 'food', 'ranked', 'pets', 'novel', 'makeup', 'ring', 'ai-tools', 'movie', 'habits']) assert.equal(beats.find(b => b.id === id)?.turns.length, 3, id);
+});
+test('mỗi người một giọng, đủ các loại câu', () => {
+  for (const p of personas) {
+    const v = voices[p.id]; assert.deepEqual(Object.keys(v.ack).sort(), Object.keys(voices.aqua.ack).sort());
+    for (const l of [...Object.values(v.ack).flat(2), ...v.me.flat(), ...v.vn, ...v.bye.flat(), ...v.back.flat(), ...v.huh, ...v.bridge.flat()]) pair(l, p.id);
+  }
+});
+for (const p of personas) test('500 lượt với ' + p.name + ': không kết thúc, không lặp đoạn quá sớm', () => {
+  const mine = topicsFor(p, Object.keys(topics)), e = createEngine({ beats, phrases }, p.id); let [s] = e.start(mine, p.first); const seq = [s.beat];
   const lines = ['yes', 'no', 'lol', 'what?', 'purple', 'so tired', 'ok bye', 'mình không biết', 'good wbu?'];
   for (let i = 0; i < 500; i++) {
-    const r = e.reply(s, [lines[i % lines.length]]);
+    const r = e.reply(s, [lines[i % lines.length]], { topics: mine });
     assert.ok(r.say.length > 0); assert.ok(e.turnOf(r.state));
     if (r.state.beat !== s.beat) { seq.push(r.state.beat); }
     s = r.state;
   }
-  const gap = Math.min(15, beats.length - 1);
+  const gap = 15; assert.ok(seq.length > 60);
   seq.forEach((id, i) => assert.ok(!seq.slice(Math.max(0, i - gap), i).includes(id), id));
 });
 test('chỉ một chủ đề vẫn chạy', () => {
   const e = createEngine({ beats, phrases }); let [s] = e.start(['game']);
-  for (let i = 0; i < 20; i++) { s = e.reply(s, ['yes'], { topics: ['game'] }).state; assert.equal(s.beat, 'ranked'); }
+  for (let i = 0; i < 20; i++) { s = e.reply(s, ['yes'], { topics: ['game'] }).state; assert.equal(beats.find(b => b.id === s.beat).topic, 'game'); }
 });
 test('chen ngang thì câu hỏi dở vẫn được hỏi', () => {
   const e = createEngine({ beats, phrases }); const [s] = e.start([], 'pets');

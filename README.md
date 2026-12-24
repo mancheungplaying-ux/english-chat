@@ -30,4 +30,8 @@ Màu, bo góc và ba giao diện (Sáng, Dịu mắt, Tối) nằm ở đầu `s
 
 ## Thêm nội dung
 
-Đoạn chat nằm ở `content/beats.js`, viết tắt ở `content/phrases.js`. Cấu trúc được ghi ở đầu mỗi tệp; `npm test` sẽ báo nếu thiếu phần nào.
+- `content/beats/aqua.js`, `achiles.js`, `milo.js`: các đoạn chat của từng người, viết bằng chữ thường. Cách viết nằm ở đầu `content/beats/parse.js`.
+- `content/voices.js`: giọng riêng, câu đệm, câu chuyển chuyện và vài chi tiết cố định của mỗi người.
+- `content/phrases.js`: cụm viết tắt và câu đời thường.
+
+Đừng đổi mã (`# mã`) hay bớt lượt của đoạn đã đăng, vì cuộc chat đang dở lưu theo mã và số lượt. Chạy `npm test` để kiểm tra đủ phần, đủ nghĩa và không trùng.
