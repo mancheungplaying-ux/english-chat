@@ -1,4 +1,4 @@
-import { h, icon, gem, listen, toast, sheet } from './ui.js';
+import { h, icon, avatar, heroArt, listen, toast, sheet } from './ui.js';
 import * as store from './store.js';
 import { createEngine } from './chat.js';
 import { same } from './logic.js';
@@ -13,7 +13,11 @@ const settings = { hints: true, fast: false, theme: '', topics: Object.keys(topi
 let notes = await store.get('notes', []);
 const saveSettings = () => store.set('settings', { ...settings }).catch(() => toast('Chưa lưu được cài đặt'));
 const saveNotes = () => store.set('notes', notes).catch(() => toast('Chưa lưu được sổ câu'));
-const theme = () => settings.theme ? document.documentElement.dataset.theme = settings.theme : delete document.documentElement.dataset.theme;
+const theme = () => {
+  const r = document.documentElement; if (settings.theme) r.dataset.theme = settings.theme; else delete r.dataset.theme;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor;
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => theme());
 theme();
 const notebook = { add(en, vi) {
   if (notes.some(n => same(n.en, en))) return toast('Câu này đã có trong sổ');
@@ -27,13 +31,13 @@ vv?.addEventListener('resize', fit); fit();
 
 const TABS = [['chat', 'Hội thoại', 'chat'], ['notes', 'Sổ câu', 'book'], ['me', 'Tôi', 'me']];
 const tabs = cur => h('nav', { class: 'tabs', 'aria-label': 'Mục chính' }, TABS.map(([id, label, ic]) => h('button', { 'aria-current': id === cur ? 'page' : null, onclick: () => go(id) }, icon(ic), label)));
-const shell = (cur, title, sub, ...kids) => app.replaceChildren(h('header', { class: 'top' }, h('h1', {}, title), sub && h('p', {}, sub)), h('main', { class: 'page' }, kids), tabs(cur));
+const shell = (cur, title, sub, ...kids) => app.replaceChildren(h('header', { class: 'top' + (cur === 'chat' ? ' hero' : '') }, h('div', {}, h('h1', {}, title), sub && h('p', {}, sub)), cur === 'chat' && heroArt()), h('main', { class: 'page' }, kids), tabs(cur));
 
 const views = {
   async chat() {
     const rows = await Promise.all(personas.map(async p => {
       const d = await store.get('chat:' + p.id) || (p.was && await store.get('chat:' + p.was)), last = d?.msgs.at(-1), wait = !last || last.from === 'bot';
-      return h('button', { class: 'friend', onclick: () => go('talk-' + p.id) }, gem(p.colors), h('div', { class: 'l' }, h('b', {}, p.name), h('span', { lang: last ? 'en' : null }, last ? (last.from === 'me' ? 'Bạn: ' : '') + last.en : p.about)),
+      return h('button', { class: 'friend', onclick: () => go('talk-' + p.id) }, avatar(p), h('div', { class: 'l' }, h('b', {}, p.name), h('span', { lang: last ? 'en' : null }, last ? (last.from === 'me' ? 'Bạn: ' : '') + last.en : p.about)),
         last ? h('time', {}, new Date(last.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) : null, wait && h('i', { class: 'dot', role: 'img', 'aria-label': 'Đang chờ bạn trả lời' }));
     }));
     return () => shell('chat', 'Hội thoại', 'Nhắn vài tin, thế là học rồi.', ...rows,
@@ -66,7 +70,7 @@ const views = {
     const chips = h('div', { class: 'chips' }, Object.entries(topics).map(([id, name]) => { const b = h('button', { class: 'chip', 'aria-pressed': String(settings.topics.includes(id)), onclick: () => {
       const on = settings.topics.includes(id); if (on && settings.topics.length === 1) return toast('Giữ lại ít nhất một chủ đề');
       settings.topics = on ? settings.topics.filter(t => t !== id) : [...settings.topics, id]; b.setAttribute('aria-pressed', String(!on)); saveSettings(); } }, name); return b; }));
-    const th = h('div', { class: 'chips' }, [['', 'Theo máy'], ['light', 'Sáng'], ['dark', 'Tối']].map(([v, n]) => h('button', { class: 'chip', 'aria-pressed': String(settings.theme === v), onclick: e => { settings.theme = v; theme(); saveSettings(); for (const c of th.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); } }, n)));
+    const th = h('div', { class: 'chips' }, [['', 'Tự động'], ['light', 'Sáng'], ['soft', 'Dịu mắt'], ['dark', 'Tối']].map(([v, n]) => h('button', { class: 'chip', 'aria-pressed': String(settings.theme === v), onclick: e => { settings.theme = v; theme(); saveSettings(); for (const c of th.children) c.setAttribute('aria-pressed', String(c === e.currentTarget)); } }, n)));
     const wipe = () => { const close = sheet('Xoá toàn bộ dữ liệu?', h('p', {}, 'Tin nhắn, sổ câu và cài đặt trên máy này sẽ mất, không lấy lại được.'), h('button', { class: 'btn warn', onclick: async () => { await store.clear(); location.reload(); } }, 'Xoá hết'), h('button', { class: 'btn alt', onclick: () => close() }, 'Giữ lại')); };
     return () => shell('me', 'Tôi', null, h('section', { class: 'box' }, h('h2', {}, 'Khi nhắn tin'), sw('Gợi ý câu trả lời', 'hints'), sw('Trả lời nhanh, bỏ thời gian gõ', 'fast')),
       h('section', { class: 'box' }, h('h2', {}, 'Chủ đề bạn thích'), chips), h('section', { class: 'box' }, h('h2', {}, 'Giao diện'), th),
