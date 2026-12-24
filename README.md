@@ -7,6 +7,10 @@ App luyện tiếng Anh giao tiếp qua nhắn tin, dành cho điện thoại. G
 - Chạm vào tin để xem nghĩa, nghe đọc, lưu vào sổ câu.
 - Hiện chạy hoàn toàn trên máy, không cần tài khoản, không dùng AI.
 
+## Dùng trên iPhone
+
+Mở https://mancheungplaying-ux.github.io/english-chat/ bằng Safari, bấm Chia sẻ rồi chọn "Thêm vào MH chính". Nên cài trước khi học, vì Safari và app đã cài lưu dữ liệu tách nhau.
+
 ## Chạy thử
 
 ```bash
