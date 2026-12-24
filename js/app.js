@@ -4,13 +4,18 @@ import { createEngine } from './chat.js';
 import { same } from './logic.js';
 import { voices } from '../content/voices.js';
 import { beats, topics } from '../content/beats.js';
-import { phrases, audience } from '../content/phrases.js';
+import { phrases } from '../content/phrases.js';
 import { personas } from '../content/personas.js';
 import { chatView } from './views/chat.js';
+import { reactView } from './views/react.js';
+import { abView, abList } from './views/ab.js';
+import { openProgress } from './progress.js';
+import { phraseItem } from './views/parts.js';
 
 const app = document.getElementById('app');
 const engines = Object.fromEntries(personas.map(p => [p.id, createEngine({ beats, phrases, voice: voices[p.id] })]));
 const settings = { hints: true, fast: false, theme: '', topics: Object.keys(topics), ...await store.get('settings', {}) };
+const progress = await openProgress();
 let notes = await store.get('notes', []);
 const saveSettings = () => store.set('settings', { ...settings }).catch(() => toast('Chưa lưu được cài đặt'));
 const saveNotes = () => store.set('notes', notes).catch(() => toast('Chưa lưu được sổ câu'));
@@ -31,7 +36,7 @@ const fit = () => { if (!vv) return; const r = document.documentElement; r.style
 vv?.addEventListener('resize', fit); fit();
 
 const TABS = [['chat', 'Hội thoại', 'chat'], ['notes', 'Sổ câu', 'book'], ['me', 'Tôi', 'me']];
-const tabs = cur => h('nav', { class: 'tabs', 'aria-label': 'Mục chính' }, TABS.map(([id, label, ic]) => h('button', { 'aria-current': id === cur ? 'page' : null, onclick: () => go(id) }, icon(ic), label)));
+const tabs = cur => h('nav', { class: 'tabs', 'aria-label': 'Mục chính' }, TABS.map(([id, label, ic]) => h('button', { 'aria-current': id === cur || (id === 'chat' && cur === 'ab') ? 'page' : null, onclick: () => go(id) }, icon(ic), label)));
 const shell = (cur, title, sub, ...kids) => app.replaceChildren(h('header', { class: 'top' + (cur === 'chat' ? ' hero' : '') }, h('div', {}, h('h1', {}, title), sub && h('p', {}, sub)), cur === 'chat' && heroArt()), h('main', { class: 'page' }, kids), tabs(cur));
 
 const views = {
@@ -42,9 +47,13 @@ const views = {
         last ? h('time', {}, new Date(last.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) : null, wait && h('i', { class: 'dot', role: 'img', 'aria-label': 'Đang chờ bạn trả lời' }));
     }));
     return () => shell('chat', 'Hội thoại', 'Nhắn vài tin, thế là học rồi.', ...rows,
+      h('h2', { class: 'sec' }, 'Luyện thêm'),
+      h('button', { class: 'friend', onclick: () => go('react') }, h('span', { class: 'mark' }, icon('react')), h('div', { class: 'l' }, h('b', {}, 'Phản ứng'), h('span', {}, 'Gặp tình huống này, bạn nhắn gì?'))),
+      h('button', { class: 'friend', onclick: () => go('ab') }, h('span', { class: 'mark' }, icon('ear')), h('div', { class: 'l' }, h('b', {}, 'Xem A & B'), h('span', {}, 'Đọc, nghe, rồi vào vai'))),
       h('section', { class: 'box' }, h('h2', {}, 'Mẹo khi nhắn'), h('p', {}, 'Chạm vào một tin để xem nghĩa, nghe đọc và lưu câu.'), h('p', {}, 'Gặp từ lạ, cứ hỏi thẳng: ', h('b', { lang: 'en' }, 'what does "omw" mean?')), h('p', { class: 'note' }, 'Hiện bot dùng tin soạn sẵn nên chưa hiểu hết mọi câu.')),
       !store.persistent && h('p', { class: 'note' }, 'Trình duyệt đang chặn lưu trữ, nên tin nhắn sẽ mất khi đóng app.'));
   },
+  ab() { return () => { shell('ab', 'Xem A & B', 'Chọn một đoạn để đọc và vào vai.', h('button', { class: 'link start', onclick: () => go('chat') }, 'Về Hội thoại'), ...abList({ progress, open: go })); }; },
   notes() {
     const list = h('section', { class: 'box' }), q = h('input', { class: 'field', id: 'find', type: 'search', placeholder: 'Tìm tiếng Anh hoặc tiếng Việt', 'aria-label': 'Tìm trong sổ câu' });
     const del = n => { const old = notes; notes = notes.filter(x => x !== n); saveNotes(); draw(); toast('Đã xoá', 'Hoàn tác', () => { notes = old; saveNotes(); draw(); }); };
@@ -61,7 +70,7 @@ const views = {
       list.replaceChildren(h('h2', {}, 'Câu của bạn'), ...(mine.length ? mine.map(n => h('div', { class: 'item' }, h('div', { role: 'button', tabindex: 0, onclick: () => edit(n), onkeydown: e => e.key === 'Enter' && edit(n) }, h('b', { lang: 'en' }, n.en), h('span', {}, n.vi)), listen(n.en), h('button', { class: 'ic', 'aria-label': 'Xoá ' + n.en, onclick: () => del(n) }, icon('bin')))) :
         [h('p', { class: 'note' }, k ? 'Không có câu nào khớp.' : 'Chưa có câu nào. Chạm vào tin nhắn trong chat rồi bấm dấu trang để lưu.')]),
         h('button', { class: 'btn alt', onclick: () => edit() }, 'Thêm câu'),
-        h('h2', {}, 'Viết tắt và câu đời thường'), ...sl.map(p => h('div', { class: 'item' }, h('div', {}, h('b', { lang: 'en' }, p[0], ' = ', p[1]), h('span', {}, p[2]), h('span', { class: 'tag' }, 'Dùng với: ' + audience[p[3]]), p[4] && h('span', { class: 'tag' }, p[4])), listen(p[0]))));
+        h('h2', {}, 'Viết tắt và câu đời thường'), ...sl.map(p => phraseItem(p)));
     };
     q.oninput = draw; draw();
     return () => shell('notes', 'Sổ câu', notes.length ? notes.length + ' câu đã lưu' : 'Câu hay để dùng lại', q, list);
@@ -83,6 +92,8 @@ async function route() {
   const t = ++token, id = location.hash.slice(1) || 'chat', p = personas.find(p => 'talk-' + p.id === id);
   await leave?.(); leave = null; if (t !== token) return;
   if (p) { const l = await chatView(app, { persona: p, engine: engines[p.id], settings, saveSettings, notebook, back: () => go('chat') }); if (t === token) leave = l; else l(); return; }
+  if (id === 'react') { leave = reactView(app, { settings, saveSettings, notebook, progress, back: () => go('chat') }); return; }
+  if (id.startsWith('ab-')) { leave = abView(app, { id, settings, saveSettings, notebook, progress, back: () => go('ab') }); return; }
   const show = await (views[id] || views.chat)(); if (t === token) show();
 }
 const go = id => { if (location.hash === '#' + id) route(); else location.hash = id; };

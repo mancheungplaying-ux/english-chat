@@ -86,3 +86,9 @@ svg.i{width:24px;height:24px;fill:currentColor}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .panel{animation:up .22s ease-out}@keyframes up{from{opacity:0;transform:translateY(12px) scale(.97)}}
 :root[data-theme=soft] .sug small{color:var(--ink)}
+.mark{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:var(--peach);color:#271812}.friend .mark{width:56px;height:56px;border-radius:16px}:root[data-theme=soft] .mark{background:var(--line)}
+.sec{font-size:18px;font-weight:700;margin-top:8px}.scene{margin-bottom:4px}.after{margin:16px 0 8px}.tip{background:var(--low);border-radius:12px;padding:12px;font-size:15px}
+.acts{display:flex;gap:8px;padding:10px 0 2px}.acts .btn{flex:1;min-width:0}.cue{padding:0 4px 8px;font-weight:600}.wait{padding:16px 4px;text-align:center}.sample{max-width:80%;text-align:right}
+.pick{display:flex;align-items:center;gap:8px;text-align:left;border-top:1px solid var(--line);padding:12px 0 0;min-height:44px;width:100%}.pick>span:first-child{flex:1}.pick b{display:block}.pick small{color:var(--dim);font-size:14px;font-family:var(--b);font-weight:400}.done{color:var(--pri)}
+.link.wide{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}.link.start{justify-self:start}
+:root[data-theme=soft] .link{color:#2f6439}
