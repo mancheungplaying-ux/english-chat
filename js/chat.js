@@ -35,7 +35,10 @@ export function createEngine({ beats, phrases, rnd = Math.random }) {
     const hook = bridge ? beat.hook[from] || beat.hook.any : [];
     return [{ ...s, beat: beat.id, turn: 0, vn: 0, bye: false, recent: [...s.recent, beat.id].slice(-30) }, [...hook, ...beat.turns[0].say]];
   }
-  const start = (topics, first) => enter({ recent: [] }, find(first) || nextBeat({ recent: [] }, topics), false);
+  const start = (topics, first) => {
+    const f = find(first);
+    return enter({ recent: [] }, f && (!topics?.length || topics.includes(f.topic)) ? f : nextBeat({ recent: [] }, topics), false);
+  };
 
   function reactTo(turn, text) {
     let best = null, score = 0.6;
