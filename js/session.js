@@ -3,7 +3,7 @@ import { get, set } from './store.js';
 import { typingMs } from './logic.js';
 import { topicsFor } from '../content/personas.js';
 const MAX = 1000;
-export async function openSession({ persona, engine, settings, onchange }) {
+export async function openSession({ persona, engine, settings, onchange, onturn }) {
   const key = 'chat:' + persona.id;
   const d = await get(key) || (persona.was && await get('chat:' + persona.was)) || { state: null, msgs: [], queue: [], waiting: [], n: 0 };
   let timer, typing = false, lastKey = 0, chain = Promise.resolve();
@@ -33,7 +33,7 @@ export async function openSession({ persona, engine, settings, onchange }) {
   }
   function send(text) {
     const ex = d.queue.length ? null : engine.turnOf(d.state)?.sug;
-    add({ from: 'me', en: text, sug: ex }); d.waiting.push(text); typing = false; save(); onchange();
+    add({ from: 'me', en: text, sug: ex }); if (ex) onturn?.({ text, sug: ex, hints: settings.hints }); d.waiting.push(text); typing = false; save(); onchange();
     later(answer, 2000);
   }
   if (!d.state) { [d.state, d.queue] = engine.start(topicsFor(persona, settings.topics), persona.first); save(); }

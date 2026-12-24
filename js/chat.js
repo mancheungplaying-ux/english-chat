@@ -1,7 +1,8 @@
 // Bộ máy trò chuyện khi không dùng AI. Nhận trạng thái + tin của bạn, trả trạng thái mới + các tin bot sẽ nhắn.
+import { weighted } from './progress.js';
 import { intent, similarity, words, asksBack, askedMeaning, isVietnamese } from './logic.js';
 
-export function createEngine({ beats, phrases, voice, rnd = Math.random }) {
+export function createEngine({ beats, phrases, voice, level = () => 0, rnd = Math.random }) {
   const pick = a => a[Math.floor(rnd() * a.length)];
   const find = id => beats.find(b => b.id === id);
   const turnOf = s => find(s.beat)?.turns[s.turn];
@@ -15,7 +16,7 @@ export function createEngine({ beats, phrases, voice, rnd = Math.random }) {
     const from = find(s.beat);
     // Ưu tiên chuyện có câu dẫn riêng từ đoạn vừa xong, rồi tới chuyện khác chủ đề.
     const linked = from ? pool.filter(b => b.hook[from.id]) : [], other = from ? pool.filter(b => b.topic !== from.topic) : [];
-    return pick(linked.length && rnd() < 0.5 ? linked : other.length && rnd() < 0.7 ? other : pool);
+    return weighted(linked.length && rnd() < 0.5 ? linked : other.length && rnd() < 0.7 ? other : pool, level(), rnd);
   }
   function enter(s, beat, bridge) {
     const from = find(s.beat);

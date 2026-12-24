@@ -4,6 +4,9 @@ App luyện tiếng Anh giao tiếp qua nhắn tin, dành cho điện thoại. G
 
 - Ba nhân vật: Aqua (gia sư), Achiles (đồng nghiệp), Milo (bạn thân), mỗi người một mảng chủ đề.
 - Bot nhắn tin ngắn, có "đang gõ...", nói tiếp mãi và tự chuyển chủ đề.
+- Mục Hôm nay: ôn câu, nhắn tin, phản ứng, gọn trong 10–20 phút, có chuỗi ngày học.
+- Phản ứng (80 bối cảnh) và Xem A & B (20 đoạn, vào vai được).
+- Sổ câu có lịch ôn giãn cách; độ khó của đoạn chat tự điều chỉnh theo cách bạn trả lời.
 - Công tắc "Gợi ý câu trả lời": ba câu mẫu theo sắc thái thân mật, bình thường, lịch sự.
 - Chạm vào tin để xem nghĩa, nghe đọc, lưu vào sổ câu.
 - Hiện chạy hoàn toàn trên máy, không cần tài khoản, không dùng AI.
