@@ -6,6 +6,9 @@ import { same, intent, isVietnamese, askedMeaning, asksBack, findPhrases, typing
 import { personas, topicsFor } from '../content/personas.js';
 import { voices } from '../content/voices.js';
 import { createEngine as make } from '../js/chat.js';
+import { scenes } from '../content/scenes.js';
+import { dialogues } from '../content/dialogues.js';
+import { nextOf } from '../js/progress.js';
 const createEngine = (o, who = 'aqua') => make({ voice: voices[who], ...o });
 
 test('hiểu dạng rút gọn và viết tắt', () => {
@@ -108,4 +111,28 @@ test('ba nhân vật chia hết chủ đề, không trùng, chỉ nói mảng c�
   }
   assert.deepEqual(topicsFor(personas[2], ['pet', 'work']), ['pet']);
   assert.deepEqual(topicsFor(personas[1], ['pet']), personas[1].topics);
+});
+test('80 bối cảnh Phản ứng đủ phần, mỗi chủ đề 10', () => {
+  assert.equal(new Set(scenes.map(s => s.id)).size, scenes.length); assert.equal(new Set(scenes.map(s => s.context)).size, scenes.length);
+  for (const k of Object.keys(topics)) assert.equal(scenes.filter(s => s.topic === k).length, 10, k);
+  for (const s of scenes) {
+    assert.ok(s.context && s.who && s.note && [1, 2, 3].includes(s.level), s.id); assert.equal(s.sug.length, 3, s.id);
+    for (const l of [...s.say, ...s.sug]) pair(l, s.id);
+  }
+});
+test('20 đoạn A & B đủ phần, cả hai vai đều có lời', () => {
+  assert.equal(dialogues.length, 20); assert.equal(new Set(dialogues.map(d => d.id)).size, 20);
+  for (const d of dialogues) {
+    assert.ok(d.id.startsWith('ab-') && topics[d.topic] && d.title && d.context && d.roles.length === 2, d.id);
+    assert.ok(d.lines.length >= 8 && d.lines.length <= 12, d.id);
+    for (const w of ['A', 'B']) assert.ok(d.lines.filter(l => l[0] === w).length >= 4, d.id);
+    for (const l of d.lines) pair(l.slice(1), d.id);
+  }
+});
+test('chọn bối cảnh: món mới trước, hết thì món lâu nhất, không lặp món vừa xong', () => {
+  const list = ['a', 'b', 'c'].map(id => ({ id, topic: 'pet' }));
+  assert.equal(nextOf(list, { a: 1, b: 2 }, ['pet']).id, 'c');
+  assert.equal(nextOf(list, { a: 1, b: 2, c: 3 }, ['pet']).id, 'a');
+  assert.equal(nextOf(list, { a: 1, b: 2, c: 3 }, ['pet'], 'a').id, 'b');
+  assert.ok(nextOf(list, {}, ['work']));
 });

@@ -31,6 +31,7 @@ Màu, bo góc và ba giao diện (Sáng, Dịu mắt, Tối) nằm ở đầu `s
 ## Thêm nội dung
 
 - `content/beats/aqua.js`, `achiles.js`, `milo.js`: các đoạn chat của từng người, viết bằng chữ thường. Cách viết nằm ở đầu `content/beats/parse.js`.
+- `content/scenes.js` (Phản ứng) và `content/dialogues.js` (Xem A & B).
 - `content/voices.js`: giọng riêng, câu đệm, câu chuyển chuyện và vài chi tiết cố định của mỗi người.
 - `content/phrases.js`: cụm viết tắt và câu đời thường.
 
