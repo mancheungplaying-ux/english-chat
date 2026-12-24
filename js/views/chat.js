@@ -1,4 +1,4 @@
-import { h, icon, gem, listen, sheet } from '../ui.js';
+import { h, icon, avatar, listen, sheet } from '../ui.js';
 import { findPhrases, dayKey, same } from '../logic.js';
 import { phrases, audience } from '../../content/phrases.js';
 import { openSession } from '../session.js';
@@ -71,7 +71,7 @@ export async function chatView(app, { persona, engine, settings, saveSettings, n
 
   ses = await openSession({ persona, engine, settings, onchange: () => ses && draw() });
   app.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { class: 'ic', 'aria-label': 'Quay lại', onclick: back }, icon('back')), gem(persona.colors, true), h('div', { class: 'who' }, h('b', {}, persona.name), status)),
+    h('header', { class: 'bar' }, h('button', { class: 'ic', 'aria-label': 'Quay lại', onclick: back }, icon('back')), avatar(persona, true), h('div', { class: 'who' }, h('b', {}, persona.name), status)),
     log, h('form', { class: 'foot', onsubmit: submit }, h('div', { class: 'hintbar' }, sw, more), sugBox, h('div', { class: 'comp' }, input, btn)));
   draw();
   return () => ses.close();

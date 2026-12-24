@@ -24,6 +24,10 @@ Mở http://localhost:8080. Kiểm thử logic và nội dung:
 npm test
 ```
 
+## Giao diện
+
+Màu, bo góc và ba giao diện (Sáng, Dịu mắt, Tối) nằm ở đầu `styles.css`. Phông Be Vietnam Pro và Plus Jakarta Sans (giấy phép OFL), biểu tượng Material Symbols (Apache 2.0).
+
 ## Thêm nội dung
 
 Đoạn chat nằm ở `content/beats.js`, viết tắt ở `content/phrases.js`. Cấu trúc được ghi ở đầu mỗi tệp; `npm test` sẽ báo nếu thiếu phần nào.

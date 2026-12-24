@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: |
           mkdir site
-          cp -r index.html styles.css manifest.webmanifest js content icons site/
+          cp -r index.html styles.css manifest.webmanifest js content icons fonts site/
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
