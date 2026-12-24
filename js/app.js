@@ -32,7 +32,7 @@ const shell = (cur, title, sub, ...kids) => app.replaceChildren(h('header', { cl
 const views = {
   async chat() {
     const rows = await Promise.all(personas.map(async p => {
-      const d = await store.get('chat:' + p.id), last = d?.msgs.at(-1), wait = !last || last.from === 'bot';
+      const d = await store.get('chat:' + p.id) || (p.was && await store.get('chat:' + p.was)), last = d?.msgs.at(-1), wait = !last || last.from === 'bot';
       return h('button', { class: 'friend', onclick: () => go('talk-' + p.id) }, gem(p.colors), h('div', { class: 'l' }, h('b', {}, p.name), h('span', { lang: last ? 'en' : null }, last ? (last.from === 'me' ? 'Bạn: ' : '') + last.en : p.about)),
         last ? h('time', {}, new Date(last.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })) : null, wait && h('i', { class: 'dot', role: 'img', 'aria-label': 'Đang chờ bạn trả lời' }));
     }));

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { beats, topics } from '../content/beats.js';
 import { phrases, audience } from '../content/phrases.js';
 import { same, intent, isVietnamese, askedMeaning, asksBack, findPhrases, typingMs, dayKey, similarity } from '../js/logic.js';
+import { personas, topicsFor } from '../content/personas.js';
 import { createEngine } from '../js/chat.js';
 
 test('hiểu dạng rút gọn và viết tắt', () => {
@@ -59,4 +60,15 @@ test('chen ngang thì câu hỏi dở vẫn được hỏi', () => {
 test('nhịp gõ và ngày', () => {
   assert.ok(typingMs('ok', () => 0) >= 700); assert.ok(typingMs('x'.repeat(500), () => 1) <= 5750);
   assert.equal(dayKey(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+});
+test('ba nhân vật chia hết chủ đề, không trùng, chỉ nói mảng của mình', () => {
+  assert.deepEqual(personas.flatMap(p => p.topics).sort(), Object.keys(topics).sort());
+  const e = createEngine({ beats, phrases });
+  for (const p of personas) {
+    assert.ok(p.topics.includes(beats.find(b => b.id === p.first).topic));
+    const mine = topicsFor(p, Object.keys(topics)); let [s] = e.start(mine, p.first);
+    for (let i = 0; i < 60; i++) { assert.ok(p.topics.includes(beats.find(b => b.id === s.beat).topic)); s = e.reply(s, ['yes'], { topics: mine }).state; }
+  }
+  assert.deepEqual(topicsFor(personas[2], ['pet', 'work']), ['pet']);
+  assert.deepEqual(topicsFor(personas[1], ['pet']), personas[1].topics);
 });
