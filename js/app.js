@@ -2,13 +2,14 @@ import { h, icon, avatar, heroArt, listen, toast, sheet } from './ui.js';
 import * as store from './store.js';
 import { createEngine } from './chat.js';
 import { same } from './logic.js';
+import { voices } from '../content/voices.js';
 import { beats, topics } from '../content/beats.js';
 import { phrases, audience } from '../content/phrases.js';
 import { personas } from '../content/personas.js';
 import { chatView } from './views/chat.js';
 
 const app = document.getElementById('app');
-const engine = createEngine({ beats, phrases });
+const engines = Object.fromEntries(personas.map(p => [p.id, createEngine({ beats, phrases, voice: voices[p.id] })]));
 const settings = { hints: true, fast: false, theme: '', topics: Object.keys(topics), ...await store.get('settings', {}) };
 let notes = await store.get('notes', []);
 const saveSettings = () => store.set('settings', { ...settings }).catch(() => toast('Chưa lưu được cài đặt'));
@@ -81,7 +82,7 @@ let leave, token = 0;
 async function route() {
   const t = ++token, id = location.hash.slice(1) || 'chat', p = personas.find(p => 'talk-' + p.id === id);
   await leave?.(); leave = null; if (t !== token) return;
-  if (p) { const l = await chatView(app, { persona: p, engine, settings, saveSettings, notebook, back: () => go('chat') }); if (t === token) leave = l; else l(); return; }
+  if (p) { const l = await chatView(app, { persona: p, engine: engines[p.id], settings, saveSettings, notebook, back: () => go('chat') }); if (t === token) leave = l; else l(); return; }
   const show = await (views[id] || views.chat)(); if (t === token) show();
 }
 const go = id => { if (location.hash === '#' + id) route(); else location.hash = id; };

@@ -20,7 +20,7 @@ export function similarity(a, b) {
   return 2 * hit / n;
 }
 export const isVietnamese = s => /[ăâđêôơưĂÂĐÊÔƠƯ\u1EA0-\u1EF9]/.test(s.normalize('NFC')) ||
-  /\b(khong|duoc|minh|troi oi|vay ha|roi|chua an)\b/i.test(s);
+  /\b(khong|duoc|troi oi|vay ha|roi|chua an)\b/i.test(s) || /\bminh\b/.test(s);
 
 const RULES = [
   ['bye', /\b(bye|good ?night|talk to you later|see you|going to sleep|going to bed|have to go|be right back)\b/],
@@ -29,6 +29,7 @@ const RULES = [
   ['no', /\bnot (\w+ )?(tired|sleepy|busy|swamped|exhausted)\b/],
   ['tired', /\b(tired|exhausted|sleepy|no sleep|burnt? out|worn out)\b/],
   ['busy', /\b(busy|swamped|deadline|overtime|a lot of work|still working|work to (finish|do))\b/],
+  ['maybe', /\bi do not know\b/],
   ['no', /^(no|not (really|yet|much|at all|today|now)|never|i (do|can|have|would|did|am) not|we (do|can) not|unfortunately|solo)\b|\b(can not|i am afraid|maybe later|next time)\b/],
   ['bad', /\bnot (so |very |that )?(good|great|well)\b|\b(bad|terrible|awful|sad|stressed|upset|angry|worst|sucks?)\b/],
   ['yes', /^(yes|sure|ok|okay|of course|definitely|absolutely|sounds good|i am down|i do|always|both)\b|\b(i would love to|why not|me too)\b/],
